@@ -327,7 +327,7 @@ input[type="date"].form-control { color-scheme: dark; }
   background: #0b1120;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   padding: 24px 24px 60px;
   overflow-y: auto;
   min-height: 100vh;
@@ -335,7 +335,7 @@ input[type="date"].form-control { color-scheme: dark; }
 
 .preview-toolbar {
   width: 100%;
-  max-width: calc(var(--receipt-w) + 48px);
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -363,7 +363,7 @@ input[type="date"].form-control { color-scheme: dark; }
 
 .receipt-wrapper {
   width: 100%;
-  max-width: calc(var(--receipt-w) + 48px);
+  max-width: 100%;
   display: flex;
   justify-content: center;
 }
@@ -372,7 +372,8 @@ input[type="date"].form-control { color-scheme: dark; }
    RECEIPT DOCUMENT
    ==================================================== */
 .receipt {
-  width: var(--receipt-w);
+  width: 100%;
+  max-width: 100%;
   min-height: var(--receipt-h);
   background: var(--dc-white);
   box-shadow: var(--shadow-receipt);
@@ -633,7 +634,7 @@ input[type="date"].form-control { color-scheme: dark; }
 
 /* ── ITEMS TABLE ── */
 .items-table-wrap {
-  padding: 0 24px;
+  padding: 0 32px;
   margin-bottom: 0;
 }
 .items-table {
@@ -757,7 +758,7 @@ input[type="date"].form-control { color-scheme: dark; }
   border-top: 2px solid var(--dc-blue);
   border-bottom: 1px solid var(--dc-border);
   margin: 0 0;
-  padding: 16px 24px;
+  padding: 16px 32px;
   gap: 0;
   position: relative;
   z-index: 1;
@@ -831,7 +832,7 @@ input[type="date"].form-control { color-scheme: dark; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  padding: 12px 32px;
   gap: 0;
   position: relative;
   z-index: 1;

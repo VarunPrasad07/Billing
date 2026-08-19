@@ -332,52 +332,13 @@ async function downloadPDF() {
 
   try {
     const { jsPDF } = window.jspdf;
-    const receipt = document.getElementById('receipt');
+    const canvas = await captureReceiptCanvas(2);
 
-    // Temporarily set fixed width for capture
-    const prevWidth = receipt.style.width;
-    receipt.style.width = '794px';
-
-    const canvas = await html2canvas(receipt, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      scrollX: 0,
-      scrollY: 0,
-      width: 794,
-      height: receipt.scrollHeight,
-      logging: false,
-    });
-
-    receipt.style.width = prevWidth;
-
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
-
-    const pageW = 210;
-    const pageH = 297;
-    const imgW  = pageW;
-    const imgH  = (canvas.height * imgW) / canvas.width;
-
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const imgData = canvas.toDataURL('image/jpeg', 0.97);
-    pdf.addImage(imgData, 'JPEG', 0, 0, imgW, Math.min(imgH, pageH));
+    pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
 
-    // If content exceeds one page
-    if (imgH > pageH) {
-      let y = -pageH;
-      while (y > -imgH) {
-        pdf.addPage();
-        pdf.addImage(imgData, 'JPEG', 0, y, imgW, imgH);
-        y -= pageH;
-      }
-    }
-
-    const receiptNo = STATE.receiptNo || 'receipt';
-    pdf.save(`DC-Solutions-Receipt-${receiptNo}.pdf`);
+    pdf.save(`DC-Solutions-Receipt-${STATE.receiptNo || 'receipt'}.pdf`);
     showToast('PDF downloaded ✓');
   } catch(err) {
     console.error(err);
@@ -393,24 +354,7 @@ async function downloadPNG() {
   showLoading('Generating PNG…');
 
   try {
-    const receipt = document.getElementById('receipt');
-    const prevWidth = receipt.style.width;
-    receipt.style.width = '794px';
-
-    const canvas = await html2canvas(receipt, {
-      scale: 3,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      scrollX: 0,
-      scrollY: 0,
-      width: 794,
-      height: receipt.scrollHeight,
-      logging: false,
-    });
-
-    receipt.style.width = prevWidth;
-
+    const canvas = await captureReceiptCanvas(3);
     const link = document.createElement('a');
     link.download = `DC-Solutions-Receipt-${STATE.receiptNo || 'receipt'}.png`;
     link.href = canvas.toDataURL('image/png');
@@ -422,6 +366,58 @@ async function downloadPNG() {
   } finally {
     hideLoading();
   }
+}
+
+/* ── Shared off-screen capture helper ── */
+async function captureReceiptCanvas(scale) {
+  const W = 794, H = 1123;
+
+  // Create an off-screen wrapper at exact A4 pixel size
+  const wrapper = document.createElement('div');
+  Object.assign(wrapper.style, {
+    position: 'fixed',
+    top: '-9999px',
+    left: '-9999px',
+    width: W + 'px',
+    height: H + 'px',
+    overflow: 'hidden',
+    zIndex: '-1',
+    background: '#ffffff',
+  });
+
+  // Deep-clone the receipt into the wrapper
+  const original = document.getElementById('receipt');
+  const clone = original.cloneNode(true);
+  Object.assign(clone.style, {
+    width: W + 'px',
+    maxWidth: W + 'px',
+    minHeight: H + 'px',
+    height: H + 'px',
+    overflow: 'hidden',
+    position: 'relative',
+    boxShadow: 'none',
+    borderRadius: '0',
+  });
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
+
+  // Allow browser to paint the clone
+  await new Promise(r => setTimeout(r, 150));
+
+  const canvas = await html2canvas(clone, {
+    scale,
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: '#ffffff',
+    scrollX: 0,
+    scrollY: 0,
+    width: W,
+    height: H,
+    logging: false,
+  });
+
+  document.body.removeChild(wrapper);
+  return canvas;
 }
 
 // ════════════════════════════════════════════════════
