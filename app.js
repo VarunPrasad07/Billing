@@ -249,6 +249,7 @@ function renderAll() {
   renderMetaFields();
   renderReceiptTable();
   calcTotal();
+  embedSigsToReceipt();
 }
 
 // ════════════════════════════════════════════════════
@@ -337,8 +338,8 @@ async function downloadPDF() {
     const canvas = await captureReceiptCanvas(2);
 
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    const imgData = canvas.toDataURL('image/jpeg', 0.97);
-    pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+    const imgData = canvas.toDataURL('image/png');
+    pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
 
     pdf.save(`DC-Solutions-Receipt-${STATE.receiptNo || 'receipt'}.pdf`);
     showToast('PDF downloaded ✓');
@@ -444,8 +445,7 @@ async function captureReceiptCanvas(scale) {
     logging: false,
     imageTimeout: 15000,
     onclone: (clonedDoc) => {
-      // Ensure logo images use embedded base64 in the cloned document too.
-      // Skip any img already using a data: URL (those are signature images).
+      // 1. Ensure logo images use embedded base64 in the cloned document too.
       if (typeof LOGO_DATA_URL !== 'undefined') {
         clonedDoc.querySelectorAll('img').forEach(img => {
           const s = img.getAttribute('src') || '';
@@ -453,6 +453,28 @@ async function captureReceiptCanvas(scale) {
             img.src = LOGO_DATA_URL;
           }
         });
+      }
+
+      // 2. Guarantee DC signature image exists in cloned doc
+      const clonedDispDc = clonedDoc.getElementById('disp-sig-dc');
+      if (clonedDispDc && typeof SIGN_DATA_URL !== 'undefined') {
+        const dcCanvas = document.getElementById('sig-dc');
+        if (dcCanvas && !isCanvasEmpty(dcCanvas)) {
+          clonedDispDc.innerHTML = `<img src="${dcCanvas.toDataURL()}" alt="DC Solutions Signature" />`;
+        } else {
+          clonedDispDc.innerHTML = `<img src="${SIGN_DATA_URL}" alt="DC Solutions Signature" />`;
+        }
+      }
+
+      // 3. Guarantee Receiver signature image/text exists in cloned doc
+      const clonedDispRcv = clonedDoc.getElementById('disp-sig-receiver');
+      if (clonedDispRcv) {
+        const rcvCanvas = document.getElementById('sig-receiver');
+        if (rcvCanvas && !isCanvasEmpty(rcvCanvas)) {
+          clonedDispRcv.innerHTML = `<img src="${rcvCanvas.toDataURL()}" alt="Receiver Signature" />`;
+        } else if (STATE.receivedFrom) {
+          clonedDispRcv.innerHTML = `<span class="sig-text">${escHtml(STATE.receivedFrom)}</span>`;
+        }
       }
     },
   });
