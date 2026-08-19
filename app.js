@@ -41,6 +41,7 @@ function loadDraftOrNew() {
       const parsed = JSON.parse(draft);
       Object.assign(STATE, parsed);
       fillFormFromState();
+      loadDefaultDcSig(true);
       showToast('Draft loaded ✓');
     } catch(e) {
       generateNewReceipt(false);
@@ -546,13 +547,18 @@ function clearSig(key, silent = false) {
   const pad = sigDrawing[key];
   if (!pad) return;
   pad.ctx.clearRect(0, 0, pad.canvas.width, pad.canvas.height);
-  if (key === 'receiver') STATE.sigReceiverData = null;
-  else STATE.sigDcData = null;
-  // Clear display area
-  const dispEl = document.getElementById(`disp-sig-${key}`);
-  if (dispEl) dispEl.innerHTML = '';
-  if (!silent) showToast('Signature cleared');
-  embedSigsToReceipt();
+  if (key === 'receiver') {
+    STATE.sigReceiverData = null;
+    const dispEl = document.getElementById(`disp-sig-${key}`);
+    if (dispEl) dispEl.innerHTML = '';
+    if (!silent) showToast('Receiver signature cleared');
+    embedSigsToReceipt();
+  } else {
+    // Reset DC Solutions signature to default sign.png
+    STATE.sigDcData = null;
+    loadDefaultDcSig(true);
+    if (!silent) showToast('Reset to default DC signature');
+  }
 }
 
 function embedSigsToReceipt() {
@@ -569,16 +575,14 @@ function embedSigsToReceipt() {
     }
   }
 
-  // Embed DC sig
+  // Embed DC sig - Always use default sign.png unless custom signature is drawn
   const dcCanvas = document.getElementById('sig-dc');
   const dispDc   = document.getElementById('disp-sig-dc');
-  if (dcCanvas && dispDc) {
-    if (!isCanvasEmpty(dcCanvas)) {
+  if (dispDc) {
+    if (dcCanvas && !isCanvasEmpty(dcCanvas)) {
       dispDc.innerHTML = `<img src="${dcCanvas.toDataURL()}" alt="DC Solutions Signature" />`;
     } else if (typeof SIGN_DATA_URL !== 'undefined') {
       dispDc.innerHTML = `<img src="${SIGN_DATA_URL}" alt="DC Solutions Signature" />`;
-    } else {
-      dispDc.innerHTML = '';
     }
   }
 }
