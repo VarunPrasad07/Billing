@@ -7,7 +7,7 @@
   <meta name="description" content="Professional Payment Receipt Generator for DC Solutions. Create, print, and download A4 payment receipts instantly." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Barlow+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Barlow+Condensed:wght@400;600;700;800&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <!-- jsPDF + html2canvas for PDF/PNG export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -137,8 +137,11 @@
         <label>For DC SOLUTIONS</label>
         <canvas id="sig-dc" class="sig-canvas" width="260" height="80"></canvas>
         <div class="sig-actions">
-          <span class="sig-hint">Draw signature above</span>
-          <button class="btn-clear-sig" onclick="clearSig('dc')">Clear</button>
+          <span class="sig-hint">Draw or use default</span>
+          <div>
+            <button class="btn-clear-sig" style="color:var(--dc-blue-light);margin-right:6px;" onclick="loadDefaultDcSig()">Default</button>
+            <button class="btn-clear-sig" onclick="clearSig('dc')">Clear</button>
+          </div>
         </div>
       </div>
     </div>

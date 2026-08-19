@@ -824,6 +824,13 @@ input[type="date"].form-control { color-scheme: dark; }
   max-width: 100%;
   object-fit: contain;
 }
+.sig-text {
+  font-family: 'Dancing Script', 'Brush Script MT', cursive;
+  font-size: 20px;
+  color: #1a3a8f;
+  font-weight: 700;
+  padding-bottom: 2px;
+}
 
 /* ── RECEIPT FOOTER ── */
 .receipt-footer {
