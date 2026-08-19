@@ -376,13 +376,19 @@ async function captureReceiptCanvas(scale) {
   const original = document.getElementById('receipt');
   const clone = original.cloneNode(true);
 
-  // Replace all logo images with the embedded base64 data URL
-  // so html2canvas never needs to fetch external files (fixes mobile CORS/taint)
-  if (typeof LOGO_DATA_URL !== 'undefined') {
-    clone.querySelectorAll('img').forEach(img => {
-      img.src = LOGO_DATA_URL;
+  // Replace ONLY the logo images with the embedded base64 data URL.
+  // Signature images are already data URLs (set by embedSigsToReceipt) — do NOT touch them.
+  function swapLogos(root) {
+    if (typeof LOGO_DATA_URL === 'undefined') return;
+    root.querySelectorAll('img').forEach(img => {
+      const s = img.getAttribute('src') || '';
+      // Replace only if src is a file reference (not already a data: URL)
+      if (!s.startsWith('data:')) {
+        img.src = LOGO_DATA_URL;
+      }
     });
   }
+  swapLogos(clone);
 
   // Style the clone for exact A4 pixel dimensions
   Object.assign(clone.style, {
@@ -436,10 +442,14 @@ async function captureReceiptCanvas(scale) {
     logging: false,
     imageTimeout: 15000,
     onclone: (clonedDoc) => {
-      // Ensure all images use the embedded logo in the cloned document too
+      // Ensure logo images use embedded base64 in the cloned document too.
+      // Skip any img already using a data: URL (those are signature images).
       if (typeof LOGO_DATA_URL !== 'undefined') {
         clonedDoc.querySelectorAll('img').forEach(img => {
-          img.src = LOGO_DATA_URL;
+          const s = img.getAttribute('src') || '';
+          if (!s.startsWith('data:')) {
+            img.src = LOGO_DATA_URL;
+          }
         });
       }
     },
