@@ -372,37 +372,53 @@ async function downloadPNG() {
 async function captureReceiptCanvas(scale) {
   const W = 794, H = 1123;
 
-  // Create an off-screen wrapper at exact A4 pixel size
-  const wrapper = document.createElement('div');
-  Object.assign(wrapper.style, {
-    position: 'fixed',
-    top: '-9999px',
-    left: '-9999px',
-    width: W + 'px',
-    height: H + 'px',
-    overflow: 'hidden',
-    zIndex: '-1',
-    background: '#ffffff',
-  });
-
-  // Deep-clone the receipt into the wrapper
+  // Deep-clone the receipt
   const original = document.getElementById('receipt');
   const clone = original.cloneNode(true);
+
+  // Replace all logo images with the embedded base64 data URL
+  // so html2canvas never needs to fetch external files (fixes mobile CORS/taint)
+  if (typeof LOGO_DATA_URL !== 'undefined') {
+    clone.querySelectorAll('img').forEach(img => {
+      img.src = LOGO_DATA_URL;
+    });
+  }
+
+  // Style the clone for exact A4 pixel dimensions
   Object.assign(clone.style, {
     width: W + 'px',
     maxWidth: W + 'px',
     minHeight: H + 'px',
     height: H + 'px',
     overflow: 'hidden',
-    position: 'relative',
+    position: 'absolute',
+    top: '0',
+    left: '0',
     boxShadow: 'none',
     borderRadius: '0',
+    zIndex: '-9999',
+    pointerEvents: 'none',
+  });
+
+  // Use a wrapper that is in-DOM but invisible so mobile browsers render it fully
+  const wrapper = document.createElement('div');
+  Object.assign(wrapper.style, {
+    position: 'absolute',
+    top: '0',
+    left: '0',
+    width: W + 'px',
+    height: H + 'px',
+    overflow: 'hidden',
+    opacity: '0',
+    pointerEvents: 'none',
+    zIndex: '-9999',
+    background: '#ffffff',
   });
   wrapper.appendChild(clone);
   document.body.appendChild(wrapper);
 
-  // Allow browser to paint the clone
-  await new Promise(r => setTimeout(r, 150));
+  // Allow browser to fully paint the clone (longer wait for mobile)
+  await new Promise(r => setTimeout(r, 300));
 
   const canvas = await html2canvas(clone, {
     scale,
@@ -411,9 +427,22 @@ async function captureReceiptCanvas(scale) {
     backgroundColor: '#ffffff',
     scrollX: 0,
     scrollY: 0,
+    windowWidth: W,
+    windowHeight: H,
+    x: 0,
+    y: 0,
     width: W,
     height: H,
     logging: false,
+    imageTimeout: 15000,
+    onclone: (clonedDoc) => {
+      // Ensure all images use the embedded logo in the cloned document too
+      if (typeof LOGO_DATA_URL !== 'undefined') {
+        clonedDoc.querySelectorAll('img').forEach(img => {
+          img.src = LOGO_DATA_URL;
+        });
+      }
+    },
   });
 
   document.body.removeChild(wrapper);
